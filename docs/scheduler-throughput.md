@@ -1,6 +1,6 @@
 # Scheduler latency & throughput note / 스케줄러·처리량 노트
 
-PPA-style note for the five controller versions. Timing from `dram_pkg` / `docs/spec.md` (own scaled model, not JEDEC). Cycle counts come from the testbenches; area and timing from `make ppa`. Numbers for v4 are from commit `ab9d522`, for v3 from `1b0943a`, for v2 from `c1b8248`, for v1 from `2eabd33` (latency, random traffic) and `fa08330` (PPA).
+PPA-style note for the five controller versions. Timing from `dram_pkg` / `docs/spec.md` (own scaled model, not JEDEC). Cycle counts come from the testbenches; area and timing from `make ppa`. Numbers for v4 are from tag `v4`, for v3 from `v3`, for v2 from `v2-age`, for v1 from `random-tb` (latency, random traffic) and `v1-tags` (PPA).
 
 | Version | Structure |
 |---------|-----------|
@@ -109,14 +109,14 @@ Read latency, RD↔WR turnarounds and row hit rate, averaged over the six patter
 
 ## 4. Area and timing (`make ppa`, Nangate45 typical)
 
-| | v0 | v1 (`fa08330`) | v2 (`c1b8248`) | v3 first cut (not committed) | v3 (`1b0943a`) | v4 (`ab9d522`) |
+| | v0 | v1 (`v1-tags`) | v2 (`v2-age`) | v3 first cut (not committed) | v3 (`v3`) | v4 (`v4`) |
 |---|---:|---:|---:|---:|---:|---:|
 | Area (µm²) | 1,208 | 9,692 | 13,478 | 19,263 | 18,600 | 18,912 |
 | FF | 131 | 1,072 | 1,344 | 1,582 | 1,582 | 1,616 |
 | reg2reg (ns) | 0.809 | 2.880 | 2.753 | 4.765 | 2.922 | 2.831 |
 | ≈ fmax (MHz) | 1,182 | 343 | 357 | 208 | 337 | 348 |
 
-fmax is 1 / min period, where the min period is the reg2reg arrival plus the capture flop's setup (v4: 2.831 + 0.043 = 2.874 ns, `min_period_ns` in the `make ppa` CSV). The same RTL times at 2.18 ns (458 MHz, HSL commit 3d596a4) in High_Speed_Link_Lite's chip STA, a different flow: the whole chip mapped hierarchically with `abc -D 1250 -constr` and fanout buffer trees, against `mem_ctrl` alone, flattened, with no timing target and no fanout buffering here. How much each difference contributes was not measured.
+fmax is 1 / min period, where the min period is the reg2reg arrival plus the capture flop's setup (v4: 2.831 + 0.043 = 2.874 ns, `min_period_ns` in the `make ppa` CSV). The same RTL times at 2.18 ns (458 MHz, HSL tag review-2) in High_Speed_Link_Lite's chip STA, a different flow: the whole chip mapped hierarchically with `abc -D 1250 -constr` and fanout buffer trees, against `mem_ctrl` alone, flattened, with no timing target and no fanout buffering here. How much each difference contributes was not measured.
 
 **v3.** The first cut ran its accept path through the scheduler: the queue's same-address `match` left out the entry whose RD/WR issued this cycle, so `req_ready`, forwarding and the push enables waited for the pick. Three changes brought it back: `match` keeps the leaving entry (forwarding from it returns the same data; holding a write one extra cycle is harmless); one column and one row candidate set instead of five separate selections, and no dependency clear on pop (`q_valid` already masks it), 3.745 ns; the pick stays one-hot to the queue pop and the tag and write-data selects instead of an index encoded and decoded again (a fanout-72 net), 2.922 ns.
 
@@ -150,4 +150,4 @@ With `WDRAIN = 1` the cross-queue age matrix (`mc_xage`) and with `PAGE_POLICY =
 
 ![v1 4-bank write burst: four bank engines overlap; first accept to last response is 17 cycles](images/wave_4bank_burst.png)
 
-<sub>v1, TB scenario 4, commit `6049e5a`. ① b0 accept; b1–b3 arrive 2 cycles apart and dispatch at once. ② When b0 and b2 both wait for ACT, `rr_ptr` sends b2 first; a command goes out every cycle here. ③ b2's WR (bank was closed) finishes before b0 and b1, which need PRE. ④ Responses leave in tag order (b0 → b1 → b2 → b3) over 4 cycles; b2 waits in the buffer.</sub>
+<sub>v1, TB scenario 4, tag `v1`. ① b0 accept; b1–b3 arrive 2 cycles apart and dispatch at once. ② When b0 and b2 both wait for ACT, `rr_ptr` sends b2 first; a command goes out every cycle here. ③ b2's WR (bank was closed) finishes before b0 and b1, which need PRE. ④ Responses leave in tag order (b0 → b1 → b2 → b3) over 4 cycles; b2 waits in the buffer.</sub>

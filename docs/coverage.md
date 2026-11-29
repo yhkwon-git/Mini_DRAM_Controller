@@ -2,7 +2,7 @@
 
 The full verification plan, checker rules and regression results are in
 [verification.md](verification.md). This note tracks what each test covers and
-what is still open. Numbers are from commit `ab9d522` (controller v4).
+what is still open. Numbers are from tag `v4` (controller v4).
 
 ## Covered by `make sim` (`tb/tb_mem_ctrl.sv`)
 
@@ -20,7 +20,7 @@ what is still open. Numbers are from commit `ab9d522` (controller v4).
 
 The scenarios name banks and rows; the TB builds each address with the inverse of the default map (`MAP_XOR`) and stops if the build uses another one. It follows both command buses: ACTs on the row bus, RD/WR on the column bus.
 
-Scenario 5 fails on the pre-fix v1 RTL (commit `6049e5a`): the 17th read reuses the tag of the first, still-buffered read, so the first response returns the 17th read's data (`0x50000010` instead of `0x50000000`). v4 keeps the same 15-in-flight rule.
+Scenario 5 fails on the pre-fix v1 RTL (tag `v1`): the 17th read reuses the tag of the first, still-buffered read, so the first response returns the 17th read's data (`0x50000010` instead of `0x50000000`). v4 keeps the same 15-in-flight rule.
 
 ## Covered by `make regress` (`tb/tb_mem_ctrl_rand.sv`)
 

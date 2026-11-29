@@ -4,7 +4,7 @@
 **Source of truth for constants:** `rtl/dram_pkg.sv`  
 **Clock:** single sync domain (`clk`, active-low `rst_n`). Timing is in **controller clock cycles**.
 
-v1 (bank engines, one read in flight, drain-then-REF) is in the git history up to commit `2eabd33`, v2 (one queue, writes answered when their data goes out) up to `4010a10`, v3 (one command bus, all-bank refresh, no bank groups) up to `57ad7df`. This file describes v4.
+v1 (bank engines, one read in flight, drain-then-REF) is in the git history up to tag `random-tb`, v2 (one queue, writes answered when their data goes out) up to `v2-doc`, v3 (one command bus, all-bank refresh, no bank groups) up to `v3-doc`. This file describes v4.
 
 ---
 
@@ -227,4 +227,4 @@ The owed counter runs whatever the traffic does, so every bank is refreshed once
 | Directed TB (6 scenarios) and random TB (6 patterns, 32 bins, 15 build variants) | `tb/` |
 | Area and timing flow | `make ppa` (`syn/ppa.sh`) |
 | Negative tests that drive `dram_model` directly | TODO |
-| Traffic × policy matrix, area and timing per feature | done: `make matrix`, `make ppa-sweep`, [analysis.md](analysis.md) (322632f) |
+| Traffic × policy matrix, area and timing per feature | done: `make matrix`, `make ppa-sweep`, [analysis.md](analysis.md) (ppa-sweep) |

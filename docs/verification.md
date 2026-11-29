@@ -1,6 +1,6 @@
 # 검증 계획과 결과
 
-`mem_ctrl` v4를 무엇으로, 어떤 규칙으로 검증하는지, 그리고 그 결과를 정리한다. 수치는 모두 commit `ab9d522` 기준이다(Verilator 5.052, WSL Ubuntu). v3 시절의 같은 문서는 commit `57ad7df`, v2 시절은 `4010a10`, v1 시절은 `087dd45`에 있다.
+`mem_ctrl` v4를 무엇으로, 어떤 규칙으로 검증하는지, 그리고 그 결과를 정리한다. 수치는 모두 tag `v4` 기준이다(Verilator 5.052, WSL Ubuntu). v3 시절의 같은 문서는 tag `v3-doc`, v2 시절은 `v2-doc`, v1 시절은 `verif-doc`에 있다.
 
 ## 구조
 
@@ -255,7 +255,7 @@ make regress SEEDS=50 N=5000                # 기본 + 변형 15개, build/regre
 make cov N=5000                             # 커버리지: directed만 / directed + 랜덤
 make ppa                                    # 면적과 타이밍 (README의 PPA 절)
 python tools/regress_report.py build/regress/regress.csv --plots docs/images \
-  --baseline docs/data/v3_regress_baseline.csv --baseline-label "v3 (1b0943a)" \
+  --baseline docs/data/v3_regress_baseline.csv --baseline-label "v3 (v3)" \
   --label v4 --compare-name regress_v3_v4.png
 ```
 

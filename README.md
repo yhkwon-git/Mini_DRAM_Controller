@@ -23,7 +23,7 @@ Spec → RTL → Verification → Performance / PPA
 | 데이터 버스, 읽기만 · 쓰기만<br>동일 장치의 v3 방식 63.3% (+27%) | 600만 요청 · 패턴 6 · 빌드 16<br>규칙 위반 0 · 기능 bin 32/32 | 뱅크별 ACT 카운터와 RFM<br>한도 도달 131,879회에도 위반 0 | Nangate45 최소 주기 2.874 ns<br>v3 337 MHz · 면적 18,912 µm² |
 
 > [!NOTE]
-> 수치는 모두 commit `ab9d522` 기준이다(Verilator 5.052, Yosys 0.52, OpenSTA 3.1). v3 비교값은 commit `1b0943a`, v2는 `c1b8248`, v1은 `2eabd33`을 동일 TB로 재수행해 측정했다. v4부터 DRAM 모델에 뱅크 그룹이 추가되어, 동일 장치 기준 비교는 v4를 v3 방식으로 빌드한 값(`bus1_refab`)을 사용한다. PDF는 2쪽(v0 → v4 요약), 3–21쪽(v4 상세), 22–26쪽(v2 – v4 비교)이 이 수치를 사용한다. 3–21쪽의 v4 파형은 RTL `44a0bb3`(ModelSim 캐스트와 `q_empty` 출력만 추가, directed 로그 동일)의 VCD다.
+> 수치는 모두 tag `v4` 기준이다(Verilator 5.052, Yosys 0.52, OpenSTA 3.1). v3 비교값은 tag `v3`, v2는 `v2-age`, v1은 `random-tb`를 동일 TB로 재수행해 측정했다. v4부터 DRAM 모델에 뱅크 그룹이 추가되어, 동일 장치 기준 비교는 v4를 v3 방식으로 빌드한 값(`bus1_refab`)을 사용한다. PDF는 2쪽(v0 → v4 요약), 3–21쪽(v4 상세), 22–26쪽(v2 – v4 비교)이 이 수치를 사용한다. 3–21쪽의 v4 파형은 RTL `modelsim`(ModelSim 캐스트와 `q_empty` 출력만 추가, directed 로그 동일)의 VCD다.
 
 ## 개요
 
@@ -119,7 +119,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 
 ### 경로별 latency
 
-호스트 accept부터 응답 handshake까지의 사이클 수다(`rsp_ready = 1`, directed TB 단일 요청). v0는 단일 FSM 컨트롤러(`64e73e0`), v1은 `2eabd33`, v2는 `c1b8248`, v3는 `1b0943a`이다.
+호스트 accept부터 응답 handshake까지의 사이클 수다(`rsp_ready = 1`, directed TB 단일 요청). v0는 단일 FSM 컨트롤러(`v0`), v1은 `random-tb`, v2는 `v2-age`, v3는 `v3`이다.
 
 | 경로 | v0 | v1 | v2 | v3 | v4 | 변경 사항 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -135,7 +135,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 
 <p align="center"><img src="docs/images/regress_v3_v4.png" width="860" alt="패턴별 데이터 버스 사용률, 뱅크당 refresh 평균 간격, row hit rate, 평균 latency를 v3와 v4로 비교한 그래프. 수치는 검증 문서의 표와 같다"></p>
 
-<sub>랜덤 회귀(패턴마다 seed 50개 × 요청 5,000건, 요청 간격 0–2사이클) 평균. v3는 동일 TB로 commit `1b0943a`에서 측정한 값이다([데이터](docs/data/v3_regress_baseline.csv)). 이전 전환은 [v1 → v2](docs/images/regress_v1_v2.png), [v2 → v3](docs/images/regress_v2_v3.png) 그래프에 있다.</sub>
+<sub>랜덤 회귀(패턴마다 seed 50개 × 요청 5,000건, 요청 간격 0–2사이클) 평균. v3는 동일 TB로 tag `v3`에서 측정한 값이다([데이터](docs/data/v3_regress_baseline.csv)). 이전 전환은 [v1 → v2](docs/images/regress_v1_v2.png), [v2 → v3](docs/images/regress_v2_v3.png) 그래프에 있다.</sub>
 
 - **conflict 비중이 큰 트래픽의 개선 폭이 최대**: rand 20.3 → 24.1%(+19%), stride 21.9 → 26.8%(+22%), mixed 21.3 → 24.1%(+13%). 요청별 PRE · ACT가 행 버스로 분리되어 RD/WR와 슬롯 경합이 없고, refresh가 대상 뱅크만 차단한다.
 - **seq만 3% 감소**(34.8 → 33.7%). 장치에 뱅크 그룹이 추가되어, 동일 그룹 내 연속 RD/WR는 tCCD_L(2)을 준수해야 한다. XOR 매핑에서는 연속 16 word가 한 뱅크 · 한 그룹에 위치한다. 2 word마다 그룹을 전환하는 row:col:bank 매핑으로 빌드하면 포화 연속 읽기가 50.0 → 78.5%다(아래 표).
@@ -274,7 +274,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 | 6 | 포워딩 | 동일 주소 쓰기 2건 후 읽기: 최신 쓰기 데이터, DRAM RD 0건. 해당 뱅크 refresh 직후(tRFCpb 동안 ACT 금지) 시작으로 타이밍 고정 |
 
 <details>
-<summary>회귀 로그 (commit <code>ab9d522</code>, Verilator 5.052. <code>44a0bb3</code>에서도 동일)</summary>
+<summary>회귀 로그 (tag <code>v4</code>, Verilator 5.052. <code>modelsim</code>에서도 동일)</summary>
 
 ```text
 [TB] === SCENARIO 1: page hit WR→RD ===
@@ -340,7 +340,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 
 ### v4 파형
 
-`make sim WAVES=1`의 VCD(RTL `44a0bb3`)에서 두 구간을 추출했다. 육각형은 해당 명령이 버스에 있는 사이클이며, 장치는 오른쪽 상승 엣지에서 샘플한다.
+`make sim WAVES=1`의 VCD(RTL `modelsim`)에서 두 구간을 추출했다. 육각형은 해당 명령이 버스에 있는 사이클이며, 장치는 오른쪽 상승 엣지에서 샘플한다.
 
 ![쓰기 흐름 파형. 수락 다음 엣지에 응답하고, 행 버스와 열 버스에 동일 엣지에 명령이 발행되며, bank 1만 PRE → REFpb → tRFCpb 8 동안 차단된다](docs/images/wave_v4_writes.png)
 
@@ -388,7 +388,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 | `mc_refresh` | 100% → **100%** | 83.3% → **91.7%** | 89.1% → **94.0%** |
 | RTL 전체 (`dram_model` 포함) | 88.9% → **96.0%** | 77.7% → **94.1%** | 53.9% → **93.7%** |
 
-<sub>commit `ab9d522`, `make cov`. 화살표 왼쪽은 directed만, 오른쪽은 랜덤(기본 빌드 18회, 변형 빌드 90회)을 더한 값이다. 결과는 소스 지점 기준으로 합쳤다. FCFS, starvation, close · timer 정책, 다른 주소 매핑, 명령 버스 하나, all-bank refresh의 분기는 변형 빌드에서만 실행된다.</sub>
+<sub>tag `v4`, `make cov`. 화살표 왼쪽은 directed만, 오른쪽은 랜덤(기본 빌드 18회, 변형 빌드 90회)을 더한 값이다. 결과는 소스 지점 기준으로 합쳤다. FCFS, starvation, close · timer 정책, 다른 주소 매핑, 명령 버스 하나, all-bank refresh의 분기는 변형 빌드에서만 실행된다.</sub>
 
 잔여 Coverage Hole은 다음과 같다.
 
@@ -404,7 +404,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 
 - **증상**: `rsp_ready`를 150사이클 deassert한 상태에서 read 20건을 보내면, 해제 후 앞 4건은 잘못된 데이터를 반환하고 뒤 4건은 응답이 누락되었다(16/20).
 - **원인**: `req_ready`가 큐의 빈 슬롯만 확인했다. 큐는 dispatch로 계속 비워지므로 응답이 정체된 상태에서도 요청을 계속 수락했다. 4-bit `tag_alloc`이 16을 순환해 미반환 tag를 재할당했고, 17번째 read가 첫 번째 read의 버퍼 엔트리를 overwrite했다.
-- **수정** (`fa08330`): 처리 중 요청이 15개면 신규 요청을 수락하지 않는다. v2 이후에도 동일 규칙을 사용한다(`mc_resp`의 `tag_free`).
+- **수정** (`v1-tags`): 처리 중 요청이 15개면 신규 요청을 수락하지 않는다. v2 이후에도 동일 규칙을 사용한다(`mc_resp`의 `tag_free`).
 
 ```diff
 - req_ready = free_found && !ref_due && !ref_active;
@@ -412,13 +412,13 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 +             (TAG_BITS'(tag_alloc + 1'b1) != tag_retire);
 ```
 
-- **회귀** (`7e2d4b5`): 시나리오 5로 고정했다. 수정 전 RTL은 첫 응답에서 `0x50000010`(17번째 read 데이터)을 반환해 FAIL, 수정 후에는 20/20이 순서대로 반환된다. 랜덤 회귀의 "tag 한도 요청 대기" bin이 이 상황을 반복 재현한다.
+- **회귀** (`v1-bp`): 시나리오 5로 고정했다. 수정 전 RTL은 첫 응답에서 `0x50000010`(17번째 read 데이터)을 반환해 FAIL, 수정 후에는 20/20이 순서대로 반환된다. 랜덤 회귀의 "tag 한도 요청 대기" bin이 이 상황을 반복 재현한다.
 
 ![back-pressure 해제 구간 파형. 수정 전에는 앞 4건의 데이터 오류와 뒤 4건 누락이 발생하며, 수정 후에는 20건이 순서대로 반환된다](docs/images/wave_backpressure_fix.png)
 
 <sub>v1, `rsp_ready` 해제 구간. 위 3줄은 수정 전, 아래 2줄은 수정 후다. 수정 전에는 tag 4 위치에 17번째 read 데이터(`10`)가 출력되고 16건 후 `rsp_valid`가 deassert된다. 수정 후에는 `00`부터 `13`까지 20건이 순서대로 출력된다.</sub>
 
-동일 재검증의 나머지 항목과 v1 → v4 이슈 기록은 PDF 18쪽에 정리했다. 병렬성 체크(C)는 `7e2d4b5`에서, handoff +1(B)은 v2에서, out-of-order dispatch와 write-hit 미검증(D)은 랜덤 회귀에서 해소했다. 모델 오류 경로(E)는 미해결이다.
+동일 재검증의 나머지 항목과 v1 → v4 이슈 기록은 PDF 18쪽에 정리했다. 병렬성 체크(C)는 `v1-bp`에서, handoff +1(B)은 v2에서, out-of-order dispatch와 write-hit 미검증(D)은 랜덤 회귀에서 해소했다. 모델 오류 경로(E)는 미해결이다.
 
 ## Debug: 포워딩 판정 1사이클 불일치 (v3)
 
@@ -431,7 +431,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 
 `make ppa`: sv2v → Yosys 0.52 → Nangate45 typical(OpenSTA 예제 라이브러리) → OpenSTA 3.1([`syn/ppa.sh`](syn/ppa.sh)). `mem_ctrl` 단독이며 배선 · 클럭 트리는 포함하지 않는다(Pre-layout). 절대값보다 버전 간 상대 비교용 수치다.
 
-| | v0 단일 FSM | v1 (`fa08330`) | v2 (`c1b8248`) | v3 초기 구현 (미커밋) | v3 (`1b0943a`) | **v4** (`ab9d522`) |
+| | v0 단일 FSM | v1 (`v1-tags`) | v2 (`v2-age`) | v3 초기 구현 (미커밋) | v3 (`v3`) | **v4** (`v4`) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Area (µm²) | 1,208 | 9,692 | 13,478 | 19,263 | 18,600 | **18,912** |
 | Cell | 559 | 4,433 | 6,781 | 10,991 | 9,924 | **9,995** |
@@ -439,7 +439,7 @@ ready 명령 중 열 버스와 행 버스에 각 1개를 선택한다. 최고령
 | reg2reg (ns) | 0.809 | 2.880 | 2.753 | 4.765 | 2.922 | **2.831** |
 | ≈ fmax (MHz) | 1,182 | 343 | 357 | 208 | 337 | **348** |
 
-<sub>≈ fmax는 1 / 최소 주기다. 최소 주기는 reg2reg 지연에 캡처 플롭의 setup을 더한 값이다(v4: 2.831 + 0.043 = 2.874 ns, `make ppa`가 쓰는 `ppa.csv`의 `min_period_ns`). 동일 RTL이 [High_Speed_Link_Lite](https://github.com/yhkwon-git/High_Speed_Link_Lite)의 칩 STA에서는 2.18 ns(459 MHz, HSL `e61e90d`)로 측정된다. 해당 Flow는 칩 전체를 계층 유지 상태로 `abc -D 1250 -constr`(목표 1.25 ns) 매핑하고 팬아웃 버퍼 트리를 삽입한다. 본 `make ppa`는 `mem_ctrl`만 flatten해 타이밍 목표 · 팬아웃 버퍼 없이 매핑한다. 차이 요인별 기여도는 분리 측정하지 않았다.</sub>
+<sub>≈ fmax는 1 / 최소 주기다. 최소 주기는 reg2reg 지연에 캡처 플롭의 setup을 더한 값이다(v4: 2.831 + 0.043 = 2.874 ns, `make ppa`가 쓰는 `ppa.csv`의 `min_period_ns`). 동일 RTL이 [High_Speed_Link_Lite](https://github.com/yhkwon-git/High_Speed_Link_Lite)의 칩 STA에서는 2.18 ns(459 MHz, HSL `review-3`)로 측정된다. 해당 Flow는 칩 전체를 계층 유지 상태로 `abc -D 1250 -constr`(목표 1.25 ns) 매핑하고 팬아웃 버퍼 트리를 삽입한다. 본 `make ppa`는 `mem_ctrl`만 flatten해 타이밍 목표 · 팬아웃 버퍼 없이 매핑한다. 차이 요인별 기여도는 분리 측정하지 않았다.</sub>
 
 v4는 기능 추가에도 v3보다 빠르다. 단일 명령 버스에서는 RD/WR와 ACT/PRE 중 하나를 선택하는 단계(`use_col`, FCFS면 age 비교 포함)가 critical path에 있었다. 버스 분리 구조에서는 해당 단계가 불필요하다. RFM 추가 전에는 2.612 ns(377 MHz, 미커밋 측정)였고, 뱅크별 RAA 카운터와 RFM 명령 선택이 행 버스 앞단에 추가되어 2.831 ns가 되었다.
 
@@ -490,7 +490,7 @@ make lint            # Verilator lint-only -Wall: 경고 0, waiver는 이유와 
 
 - **Windows**: WSL에 Verilator를 설치하고 저장소 폴더에서 `wsl make sim`
 - **병렬**: `make regress`와 `make cov`는 빌드와 실행을 `JOBS`(기본: 코어 수)개씩 병렬 수행한다. `JOBS=1`이면 순차 수행
-- **그래프**: `python tools/regress_report.py build/regress/regress.csv --plots docs/images --baseline docs/data/v3_regress_baseline.csv --baseline-label "v3 (1b0943a)" --label v4 --compare-name regress_v3_v4.png` (matplotlib 필요)
+- **그래프**: `python tools/regress_report.py build/regress/regress.csv --plots docs/images --baseline docs/data/v3_regress_baseline.csv --baseline-label "v3 (v3)" --label v4 --compare-name regress_v3_v4.png` (matplotlib 필요)
 - **PPA 도구 경로**: `SV2V`, `LIB` 환경 변수로 sv2v 실행 파일과 Nangate45 라이브러리를 지정한다
 - **cocotb (선택, ≥ 2.0)**: `pip install cocotb && make sim-cocotb`. 리셋 직후 idle 상태만 확인하는 smoke test다
 - 실패한 랜덤 실행은 `build/regress/<빌드>_<패턴>_seed<번호>.log`에 로그가 남고, 동일 `+PATTERN` · `+SEED`로 재현된다
@@ -562,7 +562,7 @@ Makefile                       sim, sim-rand, regress, cov, ppa, lint, sim-cocot
 - [ ] 뱅크 그룹 word 단위 interleaving과 XOR 해싱을 함께 적용한 매핑 (연속 주소 · stride 동시 대응)
 - [ ] P&R Flow(OpenROAD) 기반 기능별 타이밍 비용 재측정
 - [ ] 응답 버퍼(FF의 34%) 축소, `dram_model` 오류 경로 negative test
-- [x] High_Speed_Link_Lite의 PHY 앞단에 DFI 형태로 연결 (본 저장소 `44a0bb3`의 RTL을 HSL `0193c04`가 동일 파일로 사용, `q_empty` 출력 추가. 읽기 지연을 고정값처럼 기술한 헤더 주석은 `422036a`, 헤더의 프로젝트 이름은 `406c18d`에서 수정해 HSL에도 동일 반영)
+- [x] High_Speed_Link_Lite의 PHY 앞단에 DFI 형태로 연결 (본 저장소 `modelsim`의 RTL을 HSL `mc-v4`가 동일 파일로 사용, `q_empty` 출력 추가. 읽기 지연을 고정값처럼 기술한 헤더 주석은 `valid-doc`, 헤더의 프로젝트 이름은 `names`에서 수정해 HSL에도 동일 반영)
 - [x] 트래픽 × 정책 매트릭스(64 word stride 포함)와 기능별 면적 · 타이밍 trade-off 표 ([분석](docs/analysis.md))
 - [x] 행 · 열 명령 버스 분리, 뱅크 그룹(tCCD · tRRD · tWTR의 S/L), per-bank refresh, RFM (v4)
 - [x] 읽기 · 쓰기 큐 분리, posted write와 포워딩, 쓰기 묶음 (v3)
@@ -574,4 +574,4 @@ Makefile                       sim, sim-rand, regress, cov, ppa, lint, sim-cocot
 
 ## 관련 프로젝트
 
-[High_Speed_Link_Lite](https://github.com/yhkwon-git/High_Speed_Link_Lite): 컨트롤러를 base die에 두는 custom HBM 구조를 전제로 한 HBM base die 디지털 1채널 슬라이스. 본 저장소의 v4 컨트롤러 RTL(`44a0bb3`)을 동일 파일로 사용해, DFI 형태 인터페이스로 디지털 PHY(행 · 열 CA 핀, 1.6 GHz beat와 WDQS, RDQS 캡처, SECDED ECC) · DFT · DFD(레인 BIST, March MBIST, BIRA와 fuse repair, trace buffer · MISR, IEEE 1500 방식 시험 포트)와 통합했다. 컨트롤러는 쓰기 데이터만 WR 후 고정 지연(WL)으로 출력하고 읽기 데이터는 `data_valid` 순서로 수신하므로, 읽기 지연이 고정되지 않은 PHY에도 그대로 연결된다(진행 중 RD 수는 `RD_PIPE`로 제한).
+[High_Speed_Link_Lite](https://github.com/yhkwon-git/High_Speed_Link_Lite): 컨트롤러를 base die에 두는 custom HBM 구조를 전제로 한 HBM base die 디지털 1채널 슬라이스. 본 저장소의 v4 컨트롤러 RTL(`modelsim`)을 동일 파일로 사용해, DFI 형태 인터페이스로 디지털 PHY(행 · 열 CA 핀, 1.6 GHz beat와 WDQS, RDQS 캡처, SECDED ECC) · DFT · DFD(레인 BIST, March MBIST, BIRA와 fuse repair, trace buffer · MISR, IEEE 1500 방식 시험 포트)와 통합했다. 컨트롤러는 쓰기 데이터만 WR 후 고정 지연(WL)으로 출력하고 읽기 데이터는 `data_valid` 순서로 수신하므로, 읽기 지연이 고정되지 않은 PHY에도 그대로 연결된다(진행 중 RD 수는 `RD_PIPE`로 제한).

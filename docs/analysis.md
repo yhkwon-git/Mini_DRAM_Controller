@@ -1,6 +1,6 @@
 # 정책 분석: 트래픽 × 기능, 성능 대 비용
 
-v4 컨트롤러의 기능과 정책이 어떤 트래픽에서 얼마나 득이 되고, 면적과 타이밍으로 얼마를 치르는지 정리한다. 수치는 모두 RTL commit `ab9d522`, 매트릭스 TB와 스크립트 commit `322632f` 기준이다(Verilator 5.052, Yosys 0.52, OpenSTA 3.1, Nangate45 typical). 타이밍은 자체 축소 모델이라(docs/spec.md), 절대값보다 빌드 사이의 차이를 본다.
+v4 컨트롤러의 기능과 정책이 어떤 트래픽에서 얼마나 득이 되고, 면적과 타이밍으로 얼마를 치르는지 정리한다. 수치는 모두 RTL tag `v4`, 매트릭스 TB와 스크립트 tag `ppa-sweep` 기준이다(Verilator 5.052, Yosys 0.52, OpenSTA 3.1, Nangate45 typical). 타이밍은 자체 축소 모델이라(docs/spec.md), 절대값보다 빌드 사이의 차이를 본다.
 
 ## 방법
 
